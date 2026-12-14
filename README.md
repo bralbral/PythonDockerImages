@@ -8,28 +8,25 @@
 ***A special repository for building docker images and artifacts for 214 cabinet.***
 
 
-Getting Started
--------------
+## Rebuild an image
 
-1. Create new requirements file using a template ```{your_project}_requirements.txt``` and place it into [requirements](requirements) dir.
+Open [Actions → Rebuild Docker image](https://github.com/bralbral/PythonDockerImages/actions/workflows/docker-image.yml),
+click **Run workflow**, and select `airflow` or `spark`. The run builds, tests,
+and publishes only the selected image. Pushes and pull requests do not rebuild
+or publish either image.
 
+To rebuild only Airflow from the default branch with the GitHub CLI:
 
-2. Test it using ``` sh ./scripts/pip_test_env.bash ./requirements/{your_project}_requirements.txt```.
+```sh
+gh workflow run docker-image.yml --ref main -f image=airflow
+```
 
+After the smoke tests pass, the image is published to [Docker Hub](https://hub.docker.com/r/bral1488/python_docker_builder/tags)
+with the tag `3.12-<image>-<run-id>-<attempt>`. The selected image's Python
+downloads are attached to the workflow run under **Artifacts**.
 
-3. Create new [Dockerfile](https://docs.docker.com/build/building/packaging/#:~:text=A%20Dockerfile%20is%20a%20text,Description) using a template ```Dockerfile_{your_project}``` and place it into [dockerfiles](dockerfiles) dir.
-
-
-4. Add new **project_type** in [docker-image.yml](.github%2Fworkflows%2Fdocker-image.yml) and [publish_artifacts.yml](.github%2Fworkflows%2Fpublish_artifacts.yml)
-
-
-5. Just Commit to [main branch](https://github.com/bralbral/PythonDockerImages/tree/main)
-
-
-6. Check [actions](https://github.com/bralbral/PythonDockerImages/actions) to collect latest artifacts.
-  ![Alt text](artifacts.png?raw=true "artifacts")
-
-
-7. Check [dockerhub](https://hub.docker.com/r/bral1488/python_docker_builder/tags) repo to collect latest images.
-  ![Alt text](dockerhub.png?raw=true "dockerhub")
+The Airflow image uses Debian 12 Bookworm with Python 3.12. It includes `curl`,
+`ping`, `nano`, and `mc`; compilers and development headers are kept out of the
+runtime image. PySpark stays on 4.1.1 to match Spark, and Folium stays on 0.19.5
+for `offline_folium`.
 

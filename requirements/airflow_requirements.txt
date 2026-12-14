@@ -1,102 +1,110 @@
 # === Core ===
-apache-airflow==3.1.7
+# Preserve the integrations bundled with the previous full Airflow base.
+apache-airflow[aiobotocore,async,cncf-kubernetes,common-messaging,fab,git,google,google-auth,graphviz,ldap,microsoft-azure,openlineage,sendgrid,slack,snowflake,standard,statsd]==3.4.1
 
 # === Airflow Providers ===
-apache-airflow-providers-amazon==9.21.0
-apache-airflow-providers-apache-kafka==1.13.3
-apache-airflow-providers-apache-spark[pyspark]==6.0.1
-apache-airflow-providers-celery==3.16.0
-apache-airflow-providers-common-io==1.7.2
-apache-airflow-providers-common-sql==1.35.0
-apache-airflow-providers-docker==4.5.2
-apache-airflow-providers-elasticsearch==6.5.3
-apache-airflow-providers-ftp==3.14.1
-apache-airflow-providers-grpc==3.9.2
-apache-airflow-providers-hashicorp==4.6.0
-apache-airflow-providers-http==5.6.4
-apache-airflow-providers-imap==3.11.2
-apache-airflow-providers-jdbc==5.4.4
-apache-airflow-providers-microsoft-mssql==4.4.1
-apache-airflow-providers-mongo==5.3.2
-apache-airflow-providers-mysql==6.4.2
-apache-airflow-providers-odbc==4.12.2
-apache-airflow-providers-postgres==6.6.3
-apache-airflow-providers-qdrant==1.5.2
-apache-airflow-providers-redis==4.4.2
-apache-airflow-providers-samba==4.12.5
-apache-airflow-providers-sftp==5.7.4
-apache-airflow-providers-smtp==2.4.2
-apache-airflow-providers-sqlite==4.2.1
-apache-airflow-providers-ssh==4.3.1
-apache-airflow-providers-ydb==2.5.2
+apache-airflow-providers-amazon==9.42.0
+apache-airflow-providers-apache-kafka==3.1.0
+apache-airflow-providers-apache-spark[pyspark]==6.4.0
+apache-airflow-providers-celery==4.0.1
+apache-airflow-providers-common-io==1.11.2
+apache-airflow-providers-common-sql==3.2.0
+apache-airflow-providers-docker==4.6.1
+apache-airflow-providers-elasticsearch==6.10.0
+apache-airflow-providers-ftp==3.16.3
+apache-airflow-providers-grpc==3.10.1
+apache-airflow-providers-hashicorp==4.8.5
+apache-airflow-providers-http==6.4.1
+apache-airflow-providers-imap==3.13.1
+apache-airflow-providers-jdbc==5.6.1
+apache-airflow-providers-microsoft-mssql==4.8.0
+apache-airflow-providers-mongo==5.5.1
+apache-airflow-providers-mysql==6.8.1
+apache-airflow-providers-odbc==4.13.2
+apache-airflow-providers-postgres==7.1.2
+apache-airflow-providers-qdrant==1.6.1
+apache-airflow-providers-redis==4.7.1
+apache-airflow-providers-samba==4.14.1
+apache-airflow-providers-sftp==7.0.0
+apache-airflow-providers-smtp==3.2.2
+apache-airflow-providers-sqlite==4.3.4
+apache-airflow-providers-ssh==7.0.3
+apache-airflow-providers-ydb==2.6.1
 
 # === Data Processing ===
+# Match the standalone Spark image. Both distributions share the pyspark package.
 pyspark==4.1.1
-numpy==2.4.2
-pandas==3.0.2
-fastparquet==2025.12.0
-nltk==3.9.2
+pyspark-client==4.1.1
+numpy==2.5.5
+pandas==3.1.2
+fastparquet==2026.11.0
+nltk==3.10.4
 
 # === Database Drivers ===
-asyncpg==0.31.0
-aiosqlite==0.21.0
-PyMySQL==1.1.2
-clickhouse-driver==0.2.10
-clickhouse-connect==0.11.0
-aiochclient==2.6.0
+asyncpg==0.32.0
+aiosqlite==0.22.1
+PyMySQL==1.2.4
+clickhouse-driver==0.2.11
+clickhouse-connect==1.14.0
+aiochclient==2.7.0
 aioodbc==0.5.0
-alembic==1.18.4
+alembic==1.20.1
+redshift-connector==2.2.0
 
 # === Message Queues ===
-amqp==5.3.1
-confluent-kafka==2.13.0
+amqp==5.4.2
+confluent-kafka==2.16.2
 
 # === HTTP / API Clients ===
-requests==2.32.5
+requests==2.34.2
 aiohttp-cors==0.8.1
-docker==7.1.0
-elasticsearch[async]==8.19.0
+docker==7.2.0
+elasticsearch[async]==9.6.1
 minio==7.2.20
-rocketchat-API==3.1.0
+rocketchat-API==3.8.1
+# aiobotocore 3.10.0 requires botocore >=1.43.115,<1.43.118.
+aiobotocore==3.10.0
+boto3==1.43.117
+botocore==1.43.117
 
 # === Async / IO ===
 aiofiles==25.1.0
-uvloop==0.22.1
+uvloop==0.24.0
 
 # === Data Formats / Serialization ===
-orjson==3.11.7
-PyYAML==6.0.3
-lxml==6.1.0
+orjson==3.13.0
+PyYAML==6.0.4
+lxml==6.2.1
 dpkt==1.9.8
 
 # === Geo / Mapping ===
+# Keep Folium at 0.19.5 for offline_folium.
 folium==0.19.5
 offline_folium==0.1.2
-kml2geojson==5.1.0
+kml2geojson==6.0.0
 asterix4py==1.0.6
 
 # === Security / Auth ===
-paramiko==3.5.1
+paramiko==5.1.0
 ldap3==2.9.1
 
 # === Monitoring / Logging ===
-structlog==25.5.0
-sentry-sdk==2.53.0
+structlog==26.1.0
+sentry-sdk==3.1.0
 statsd==4.0.1
 
 # === Utils ===
-pydantic==2.12.5
+pydantic==2.14.4
+# botocore (used by the Amazon provider) requires python-dateutil <3.
 python-dateutil==2.9.0.post0
-python-slugify==8.0.4
-pytz==2025.2
+python-slugify==9.2.1
+pytz==2026.6
 
 # === Dev Tools ===
-uv==0.11.8
-pre-commit==4.6.0
-black==26.3.1
-autoflake==2.3.1
-reorder-python-imports==3.16.0
-pyupgrade==3.21.2
-
-# === Direct Git Dependencies ===
-git+https://github.com/aio-libs/sort-all.git
+uv==0.13.15
+pre-commit==4.7.0
+black==26.12.0
+autoflake==2.4.0
+reorder-python-imports==3.19.0
+pyupgrade==3.22.0
+sort-all==1.3.0

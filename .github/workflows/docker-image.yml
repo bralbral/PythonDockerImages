@@ -1,46 +1,87 @@
-name: Docker Image CI
+name: Rebuild Docker image
+run-name: Rebuild ${{ inputs.image }} from ${{ github.ref_name }}
 
 on:
-  push:
-    branches: ["main", "develop"]
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Image to rebuild and publish
+        type: choice
+        required: true
+        options:
+          - airflow
+          - spark
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ${{ inputs.image }}
+  PYTHON_VERSION: '3.12'
 
 jobs:
   build-for-dockerhub:
+    runs-on: ubuntu-latest
     environment: dockerhub
-    strategy:
-      matrix:
-        platform: [ "ubuntu-latest" ]
-        python-version: [ "3.12" ]
-        project_type: [ "airflow",  "spark" ]
-
-    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 30
     steps:
-    - name: Check out the repo
-      uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-    - name: Prepare req file
-      run: |
-        cp ./requirements/${{ matrix.project_type }}_requirements.txt ./requirements.txt
+      - name: Build the selected image
+        run: |
+          case "$IMAGE" in
+            airflow) ;;
+            spark) cp requirements/spark_requirements.txt requirements.txt ;;
+            *) printf 'Unknown image: %s\n' "$IMAGE" >&2; exit 1 ;;
+          esac
+          docker build --pull --file "dockerfiles/Dockerfile_$IMAGE" --tag "python-docker-images:$IMAGE" .
 
-    - name: Log in to Docker Hub
-      uses: docker/login-action@f4ef78c080cd8ba55a85445d5b36e214a81df20a
-      with:
-        username: ${{ secrets.DOCKER_USERNAME }}
-        password: ${{ secrets.DOCKER_PASSWORD }}
+      - name: Smoke test Airflow
+        if: inputs.image == 'airflow'
+        run: bash scripts/smoke_test_airflow.bash python-docker-images:airflow
 
-    - name: Extract metadata (tags, labels) for Docker
-      id: meta
-      uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
-      with:
-        images: ${{ secrets.DOCKER_USERNAME }}/${{ secrets.DOCKER_PROJECT }}
-        tags: |
-          type=raw, value=${{matrix.python-version}}-${{matrix.project_type}}-${{ github.event.repository.pushed_at}} 
+      - name: Smoke test Spark
+        if: inputs.image == 'spark'
+        run: |
+          docker run --rm --entrypoint python python-docker-images:spark -m pip check
+          docker run --rm --entrypoint /opt/spark/bin/spark-submit python-docker-images:spark --version
 
-    - name: Build and push Docker image
-      uses: docker/build-push-action@3b5e8027fcad23fda98b2e3ac259d8d67585f671
-      with:
-        context: .
-        file: ./dockerfiles/Dockerfile_${{ matrix.project_type }}
-        push: true
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Publish the tested image
+        env:
+          DOCKER_REPOSITORY: ${{ secrets.DOCKER_USERNAME }}/${{ secrets.DOCKER_PROJECT }}
+        run: |
+          tag="$PYTHON_VERSION-$IMAGE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag "python-docker-images:$IMAGE" "$DOCKER_REPOSITORY:$tag"
+          docker push "$DOCKER_REPOSITORY:$tag"
+          printf 'Published tag: %s\n' "$tag" >> "$GITHUB_STEP_SUMMARY"
+
+  archive-build-artifacts:
+    needs: build-for-dockerhub
+    runs-on: ubuntu-latest
+    environment: requirements
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Download packages for the selected image
+        run: python -m pip download --dest downloads --requirement "requirements/${IMAGE}_requirements.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ubuntu-latest_${{ env.PYTHON_VERSION }}_x64_${{ inputs.image }}_artifacts
+          path: downloads
+          if-no-files-found: error

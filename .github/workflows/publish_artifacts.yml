@@ -1,41 +1,25 @@
-name: Publish "pip download -r *.txt" as artifacts
+name: Check images and workflows
 
 on:
+  pull_request:
   push:
-    branches: ["main", "develop"]
+    branches: [main, develop]
+
+permissions:
+  contents: read
 
 jobs:
-  archive-build-artifacts:
-    environment: requirements
-    strategy:
-      matrix:
-        platform: [ "ubuntu-latest" ]
-        python-version: ["3.12"]
-        project_type: ["airflow", "spark"]
-        architecture: ["x64"]
-
-    runs-on: ${{ matrix.platform }}
+  lint:
+    runs-on: ubuntu-latest
     steps:
-
-      - name: Get Root project folder
-        uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version:  ${{ matrix.python-version }}
-          architecture: ${{ matrix.architecture }}
+          persist-credentials: false
 
-      - name: Create a temporary artifacts folder
-        run: mkdir downloads
+      - name: Validate GitHub Actions
+        run: |
+          docker run --rm --volume "$PWD:/repo:ro" --workdir /repo \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
-      - name: Add artifacts to folder
-        run: | 
-            cd downloads
-            pip download -r ../requirements/${{ matrix.project_type }}_requirements.txt
-            cd ..
-
-      - name: Upload artifacts folder
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.platform }}_${{ matrix.python-version }}_${{ matrix.architecture }}_${{ matrix.project_type }}_artifacts
-          path: downloads
+      - name: Check the Airflow Dockerfile without building
+        run: docker build --check --file dockerfiles/Dockerfile_airflow .

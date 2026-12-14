@@ -1,32 +1,56 @@
-FROM apache/airflow:3.1.7-python3.12
+ARG AIRFLOW_VERSION=3.4.1
+FROM apache/airflow:slim-${AIRFLOW_VERSION}-python3.12 AS upstream
+FROM python:3.12-slim-bookworm AS python-base
 
-USER root
-
+FROM python-base AS dependencies
 RUN apt-get update \
-    &&  apt-get install -y --no-install-recommends \
-        nano git mc \
-        curl \
-        unixodbc-dev \
-        libgssapi-krb5-2 \
-        pkg-config \ 
-        build-essential \
-        libmysqlclient-dev \
-        libxml2-dev \ 
-        libxmlsec1-dev \
-        libxmlsec1-openssl \
-    && curl https://packages.microsoft.com/keys/microsoft.asc | tee /etc/apt/trusted.gpg.d/microsoft.asc \
-    && curl https://packages.microsoft.com/config/debian/12/prod.list | tee /etc/apt/sources.list.d/mssql-release.list \
+    && apt-get install -y --no-install-recommends \
+        build-essential pkg-config default-libmysqlclient-dev \
+        libldap2-dev libsasl2-dev libxml2-dev libxmlsec1-dev unixodbc-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG AIRFLOW_VERSION
+ENV VIRTUAL_ENV=/home/airflow/.local
+ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
+COPY requirements/airflow_requirements.txt /tmp/requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m venv "${VIRTUAL_ENV}" \
+    && python -m pip install --no-compile -r /tmp/requirements.txt "apache-airflow==${AIRFLOW_VERSION}" \
+    && python -m pip check \
+    && chmod -R g+w "${VIRTUAL_ENV}"
+
+FROM python-base
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        curl iputils-ping nano mc git dumb-init \
+        graphviz libgssapi-krb5-2 libldap-2.5-0 libsasl2-modules \
+        mariadb-client libpq5 postgresql-client unixodbc libxmlsec1-openssl \
+    && curl -fsSL https://packages.microsoft.com/keys/microsoft.asc -o /usr/share/keyrings/microsoft-prod.asc \
+    && echo 'deb [signed-by=/usr/share/keyrings/microsoft-prod.asc] https://packages.microsoft.com/debian/12/prod bookworm main' \
+        > /etc/apt/sources.list.d/mssql-release.list \
     && apt-get update \
-    && ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 \
-    && apt-get autoremove -yqq --purge \
-    && apt-get clean \
+    && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 mssql-tools18 \
     && rm -rf /var/lib/apt/lists/*
 
-USER airflow
+ARG AIRFLOW_VERSION
+ENV AIRFLOW_VERSION="${AIRFLOW_VERSION}" \
+    AIRFLOW_HOME=/opt/airflow \
+    AIRFLOW_USER_HOME_DIR=/home/airflow \
+    HOME=/home/airflow \
+    VIRTUAL_ENV=/home/airflow/.local \
+    AIRFLOW__CORE__LOAD_EXAMPLES=false \
+    DUMB_INIT_SETSID=1 \
+    PYTHONDONTWRITEBYTECODE=1
+ENV PATH="${VIRTUAL_ENV}/bin:/opt/mssql-tools18/bin:${PATH}"
+
+RUN useradd --uid 50000 --gid 0 --create-home airflow \
+    && install -d -o airflow -g 0 -m 0775 "${AIRFLOW_HOME}" "${AIRFLOW_HOME}/dags" "${AIRFLOW_HOME}/logs" \
+    && chmod g=u /etc/passwd "${HOME}"
+
+COPY --from=dependencies --chown=50000:0 /home/airflow/.local /home/airflow/.local
+COPY --from=upstream /entrypoint /clean-logs /airflow-scheduler-autorestart /
+
 WORKDIR /opt/airflow
-
-COPY ./requirements.txt .
-
-RUN  pip install uv && pip install --no-cache-dir --upgrade pip \
-    && uv pip install --no-cache-dir -r requirements.txt \
-    && rm -rf /var/lib/apt/lists/*
+USER 50000:0
+EXPOSE 8080
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "/entrypoint"]
