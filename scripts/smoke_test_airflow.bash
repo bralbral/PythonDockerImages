@@ -18,7 +18,6 @@ from importlib.metadata import version
 import fastparquet
 import folium
 import MySQLdb
-import nltk
 import offline_folium
 import pyodbc
 import pyspark

@@ -1,6 +1,5 @@
 # === Core ===
-# Preserve the integrations bundled with the previous full Airflow base.
-apache-airflow[aiobotocore,async,cncf-kubernetes,common-messaging,fab,git,google,google-auth,graphviz,ldap,microsoft-azure,openlineage,sendgrid,slack,snowflake,standard,statsd]==3.4.1
+apache-airflow[aiobotocore,async,cncf-kubernetes,common-messaging,fab-oauth,git,graphviz,ldap,openlineage,sendgrid,slack,standard,statsd]==3.4.1
 
 # === Airflow Providers ===
 apache-airflow-providers-amazon==9.42.0
@@ -38,7 +37,6 @@ pyspark-client==4.1.1
 numpy==2.5.5
 pandas==3.1.2
 fastparquet==2026.11.0
-nltk==3.10.4
 
 # === Database Drivers ===
 asyncpg==0.32.0

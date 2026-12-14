@@ -28,5 +28,6 @@ downloads are attached to the workflow run under **Artifacts**.
 The Airflow image uses Debian 12 Bookworm with Python 3.12. It includes `curl`,
 `ping`, `nano`, and `mc`; compilers and development headers are kept out of the
 runtime image. PySpark stays on 4.1.1 to match Spark, and Folium stays on 0.19.5
-for `offline_folium`.
+for `offline_folium`. The runtime does not bundle NLTK or the Google Cloud,
+Azure, and Snowflake Airflow providers. FAB OAuth remains available.
 
