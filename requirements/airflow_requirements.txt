@@ -33,7 +33,7 @@ apache-airflow-providers-ydb==2.6.1
 # === Data Processing ===
 # Match the standalone Spark image. Both distributions share the pyspark package.
 pyspark==4.1.1
-pyspark-client==4.1.1
+pyspark-client==4.3.0
 numpy==2.5.5
 pandas==3.1.2
 fastparquet==2026.11.0
